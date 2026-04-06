@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>AI Investment Advisor</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body{
+margin:0;
+font-family:Segoe UI;
+background:linear-gradient(135deg,#0f172a,#020617);
+color:white;
+}
+
+.container{
+max-width:1100px;
+margin:auto;
+padding:30px;
+}
+
+.card{
+background:#111827;
+padding:25px;
+border-radius:14px;
+box-shadow:0 25px 50px rgba(0,0,0,0.5);
+margin-bottom:20px;
+}
+
+input,select{
+width:100%;
+padding:10px;
+margin-top:6px;
+border-radius:8px;
+border:none;
+background:#020617;
+color:white;
+}
+
+button{
+margin-top:15px;
+padding:12px;
+width:100%;
+background:#38bdf8;
+border:none;
+border-radius:10px;
+font-weight:bold;
+cursor:pointer;
+}
+
+.result{
+margin-top:15px;
+padding:15px;
+background:#020617;
+border-radius:10px;
+}
+
+.bar{
+height:18px;
+border-radius:6px;
+margin:6px 0;
+background:#38bdf8;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="card">
+<h2>AI Investment Advisor</h2>
+
+<form id="form">
+<label>Investment Mode</label>
+<select name="investment_type">
+<option value="lumpsum">Lump Sum</option>
+<option value="monthly">Monthly</option>
+<option value="anytime">Anytime</option>
+</select>
+
+<label>Amount</label>
+<input name="amount" type="number">
+
+<label>Age</label>
+<input name="age" type="number">
+
+<label>Risk</label>
+<select name="risk">
+<option value="low">Low</option>
+<option value="medium">Medium</option>
+<option value="high">High</option>
+</select>
+
+<label>Horizon (Years)</label>
+<input name="horizon" type="number">
+
+<button type="submit">Generate Suggestion</button>
+</form>
+
+<div class="result" id="result"></div>
+</div>
+
+<div class="card">
+<h3>Market Trend</h3>
+<canvas id="chart"></canvas>
+</div>
+
+<div class="card">
+<h3>Market Strength</h3>
+<div id="strength"></div>
+
+<h3>Suggested Allocation</h3>
+<div id="allocation"></div>
+</div>
+
+</div>
+
+<script>
+document.getElementById("form").addEventListener("submit",async e=>{
+e.preventDefault();
+
+const form=new FormData(e.target);
+
+const payload={
+investment_type:form.get("investment_type"),
+amount:+form.get("amount"),
+age:+form.get("age"),
+risk:form.get("risk"),
+horizon:+form.get("horizon")
+};
+
+const res=await fetch("http://127.0.0.1:5000/predict",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify(payload)
+});
+
+const data=await res.json();
+
+document.getElementById("result").innerText=
+"Market: "+data.market_status+
+"\nSuggested: "+data.suggested_assets.join(", ");
+});
+
+
+async function loadMarket(){
+const res=await fetch("http://127.0.0.1:5000/market-data");
+const data=await res.json();
+
+new Chart(document.getElementById("chart"),{
+type:"line",
+data:{
+labels:data.chart.dates,
+datasets:[
+{label:"NIFTY",data:data.chart.close,borderColor:"#38bdf8"},
+{label:"MA20",data:data.chart.ma20,borderColor:"#22c55e"},
+{label:"MA50",data:data.chart.ma50,borderColor:"#f59e0b"}
+]
+}
+});
+
+document.getElementById("strength").innerText=data.strength;
+
+const box=document.getElementById("allocation");
+box.innerHTML="";
+for(const [k,v] of Object.entries(data.allocation)){
+box.innerHTML+=`<div>${k} ${v}%</div><div class="bar" style="width:${v}%"></div>`;
+}
+}
+
+loadMarket();
+</script>
+
+</body>
+</html>
